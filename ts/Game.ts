@@ -175,15 +175,16 @@ export default class Game {
   }
 
   async checkForConditions() {
+    // Check for a win first so that the final sweep places the remaining cards
+    // and undoing the win goes back to before the player's last move.
+    if (this.checkForWin()) {
+      return this.gameOver();
+    }
+
     const cardsWereMoved = await this.checkForFoundationCards();
 
     if (cardsWereMoved) {
       this.saveGameState();
-      return;
-    }
-
-    if (this.checkForWin()) {
-      return this.gameOver();
     }
   }
 
