@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Needs the "Debugger for Firefox" extension (see extensions.json).
+      "name": "Compile & Debug (Firefox)",
+      "type": "firefox",
+      "request": "launch",
+      "preLaunchTask": "Compile & Serve",
+      "url": "http://127.0.0.1:8000/",
+      "webRoot": "${workspaceFolder}"
+    }
+  ]
+}

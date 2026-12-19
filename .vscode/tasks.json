@@ -1,0 +1,68 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Compile & Run",
+      "detail": "Type-check and build, start the dev server, then open the game in the default browser",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Compile", "Serve", "Open in browser"],
+      "problemMatcher": []
+    },
+    {
+      // Used by launch.json, where the debugger opens the browser itself.
+      "label": "Compile & Serve",
+      "detail": "Type-check and build, then start the dev server",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Compile", "Serve"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Compile",
+      "type": "npm",
+      "script": "build",
+      "problemMatcher": ["$tsc"],
+      "presentation": { "reveal": "silent" }
+    },
+    {
+      // Keeps running in the background; re-running "Compile & Run" reuses it.
+      // The port is fixed so that it always matches the URL opened below and in launch.json.
+      // Source maps make breakpoints in the .ts files work.
+      "label": "Serve",
+      "type": "shell",
+      "command": "npm run watch -- --serve=127.0.0.1:8000 --sourcemap=inline",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "esbuild",
+        "fileLocation": ["relative", "${workspaceFolder}"],
+        "pattern": [
+          {
+            "regexp": "^\\S+ \\[(ERROR|WARNING)\\] (.+)$",
+            "severity": 1,
+            "message": 2
+          },
+          { "regexp": "^$" },
+          {
+            "regexp": "^\\s+(.+):(\\d+):(\\d+):$",
+            "file": 1,
+            "line": 2,
+            "column": 3
+          }
+        ],
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "esbuild ts/app\\.ts",
+          "endsPattern": "Local:\\s+http"
+        }
+      }
+    },
+    {
+      "label": "Open in browser",
+      "type": "shell",
+      "command": "xdg-open http://127.0.0.1:8000/",
+      "windows": { "command": "start http://127.0.0.1:8000/" },
+      "osx": { "command": "open http://127.0.0.1:8000/" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent", "close": true }
+    }
+  ]
+}

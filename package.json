@@ -16,7 +16,7 @@
   "dependencies": {
     "@preact/signals-core": "^1.14.4",
     "animejs": "^4",
-    "esbuild": "0.17.14",
+    "esbuild": "^0.28.2",
     "pixi-filters": "^6.1.5",
     "pixi.js": "^8.20.1",
     "typescript": "^5.9.3"
