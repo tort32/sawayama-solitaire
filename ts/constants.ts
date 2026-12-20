@@ -48,6 +48,18 @@ export enum GameEvent {
   MAIN_SCENE_CLICK = 'MAIN_SCENE_CLICK'
 }
 
+// Board columns, in dealing order. Cards are dealt in rows,
+// each row starts one column further to the right.
+export const DEAL_ORDER = [
+  ...[0, 1, 2, 3, 4, 5, 6],
+  ...   [1, 2, 3, 4, 5, 6],
+  ...      [2, 3, 4, 5, 6],
+  ...         [3, 4, 5, 6],
+  ...            [4, 5, 6],
+  ...               [5, 6],
+  ...                  [6]
+];
+
 // Misc
 export const CARD_ANIM_SPEED_MS = 100;
 export const CARD_DRAG_THRESHOLD = 10;

@@ -2,6 +2,7 @@ import { Application, Container, Graphics } from 'pixi.js';
 import {
   BANK_LABEL,
   BOARD_CELL_LABEL,
+  DEAL_ORDER,
   DECK_CELL_LABEL,
   DECK_LABEL,
   FOUNDATION_LABEL,
@@ -32,11 +33,13 @@ import {
 import {
   getCellFromCard,
   getChildByLabel,
+  getDealtColumns,
   getFoundationCell,
   getNumericalRank,
   getTargetCell,
   isBankObj,
   isCardOnBoard,
+  isFairDeal,
   isFirstCardAllowedOnSecond,
   pushAutoMoveToStore,
   rewindGameState,
@@ -279,23 +282,11 @@ export default class Game {
   }
 
   async dealCards() {
-    let rowStartsAtCol = 0;
-    let col = 0;
-
-    for (let count = 0; count < 28; count++) {
+    for (const col of DEAL_ORDER) {
       const card = await this.dealNextCard(col);
 
       if (!card) {
         return false;
-      }
-
-      // go to the next cell
-      col++;
-
-      // if we’re past the last cell, start the next row one cell over
-      if (col === 7) {
-        rowStartsAtCol++;
-        col = rowStartsAtCol;
       }
     }
 
@@ -746,7 +737,10 @@ export default class Game {
       this.deck.push(card);
     });
 
-    this.deck = shuffleCards(this.deck);
+    // reshuffle until the deck produces a fair opening board
+    do {
+      this.deck = shuffleCards(this.deck);
+    } while (!isFairDeal(getDealtColumns(this.deck)));
   }
 
   resetDeckSprites() {

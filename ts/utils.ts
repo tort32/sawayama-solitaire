@@ -5,6 +5,7 @@ import {
   BANK_LABEL,
   BOARD_CELL_LABEL,
   CARD_ANIM_SPEED_MS,
+  DEAL_ORDER,
   Rank,
   Suit
 } from './constants';
@@ -114,6 +115,13 @@ export const getChildByLabel = (parent: Container, label: string) => {
   );
 };
 
+
+export const getDealtColumns = (deck: Card[]): Card[][] => {
+  const columns: Card[][] = [[], [], [], [], [], [], []];
+  DEAL_ORDER.forEach((col, i) => columns[col].push(deck.at(-1 - i)));
+  return columns;
+};
+
 export const getDistance = (a: Point, b: Point) => {
   const side1 = a.x - b.x;
   const side2 = a.y - b.y;
@@ -185,6 +193,23 @@ export const isCardOnBoard = (card: Card) => {
 
   // If it's not in the bank, then it belongs to a stack which belongs to a cell
   return card.parent.parent.label.startsWith(BOARD_CELL_LABEL);
+};
+
+// Checks for fair start: no column ends with an ace, and has at least one movable card.
+export const isFairDeal = (columns: Card[][]): boolean => {
+  if (columns.some((column) => column.at(-1).rank === Rank.Ace)) {
+    return false;
+  }
+
+  return columns.some((from) =>
+    from.some(
+      (card, i) =>
+        cardsAreSequential(from.slice(i)) &&
+        columns.some(
+          (to) => to !== from && isFirstCardAllowedOnSecond(card, to.at(-1))
+        )
+    )
+  );
 };
 
 export const isFirstCardAllowedOnSecond = (card1: Card, card2: Card) => {
