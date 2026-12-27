@@ -1,6 +1,6 @@
 import { effect } from '@preact/signals-core';
 import { Application } from 'pixi.js';
-import { store } from '../store';
+import { AutoCollect, store } from '../store';
 import ViewController from './ViewController';
 
 export default class SettingsController {
@@ -34,6 +34,8 @@ export default class SettingsController {
     ['#b3b0aa', 'Bombay'],
     ['#377d21', 'WinXP']
   ];
+  autoCollectSelect: HTMLSelectElement | null = null;
+  playableDrawCheckbox: HTMLInputElement | null = null;
   view: ViewController | null = null;
 
   constructor(app: Application, view: ViewController) {
@@ -51,6 +53,8 @@ export default class SettingsController {
     this.initStoreSettings();
     this.initBackgroundPicker();
     this.initCardBackPicker();
+    this.initPlayableDrawCheckbox();
+    this.initAutoCollectOption();
 
     document
       .querySelector('[data-close-settings]')
@@ -114,6 +118,23 @@ export default class SettingsController {
     });
   }
 
+  initPlayableDrawCheckbox() {
+    this.playableDrawCheckbox = document.querySelector('[data-playable-draw]');
+
+    this.playableDrawCheckbox.addEventListener('change', () => {
+      store.settings.playableDraw.value = this.playableDrawCheckbox.checked;
+    });
+  }
+
+  initAutoCollectOption() {
+    this.autoCollectSelect = document.querySelector('[data-auto-collect]');
+
+    this.autoCollectSelect.addEventListener('change', () => {
+      store.settings.autoCollect.value = this.autoCollectSelect
+        .value as AutoCollect;
+    });
+  }
+
   initStoreSettings() {
     const existingSettings = localStorage.getItem('gameSettings');
 
@@ -127,6 +148,15 @@ export default class SettingsController {
       if (settings.cardBack) {
         store.settings.cardBack.value = settings.cardBack;
       }
+
+      // booleans: a saved false must still be read, so check the type
+      if (typeof settings.playableDraw === 'boolean') {
+        store.settings.playableDraw.value = settings.playableDraw;
+      }
+
+      if (Object.values(AutoCollect).includes(settings.autoCollect)) {
+        store.settings.autoCollect.value = settings.autoCollect;
+      }
     }
 
     effect(() => {
@@ -137,7 +167,9 @@ export default class SettingsController {
         'gameSettings',
         JSON.stringify({
           backgroundColor: store.settings.backgroundColor.value,
-          cardBack: store.settings.cardBack.value
+          cardBack: store.settings.cardBack.value,
+          playableDraw: store.settings.playableDraw.value,
+          autoCollect: store.settings.autoCollect.value
         })
       );
     });
@@ -155,5 +187,8 @@ export default class SettingsController {
       `input[value="${store.settings.cardBack.value}"]`
     ) as HTMLInputElement;
     cardBackRadio.checked = true;
+
+    this.playableDrawCheckbox.checked = store.settings.playableDraw.value;
+    this.autoCollectSelect.value = store.settings.autoCollect.value;
   }
 }

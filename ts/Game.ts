@@ -19,6 +19,7 @@ import FoundationCell from './entities/FoundationCell';
 import Hand from './entities/Hand';
 import Stack from './entities/Stack';
 import {
+  AutoCollect,
   BankLocationRef,
   BankMove,
   CellMove,
@@ -219,6 +220,10 @@ export default class Game {
    * Looks for a card that can be automatically moved to the foundation.
    */
   async checkForFoundationCards() {
+    if (store.settings.autoCollect.value === AutoCollect.DISABLED) {
+      return false;
+    }
+
     // is the top bank card movable?
     if (shouldAutoMoveTopCard(this.bank, this.foundation)) {
       const card = this.bank.topCard;
@@ -355,8 +360,10 @@ export default class Game {
       return;
     }
 
-    // before the cards fly out, make sure the one landing on top is playable
-    this.arrangeDrawForPlay();
+    if (store.settings.playableDraw.value) {
+      // before the cards fly out, check for a playable draw
+      this.arrangeDrawForPlay();
+    }
 
     for (let i = 0; i < 3; i++) {
       if (!this.deck.length) {

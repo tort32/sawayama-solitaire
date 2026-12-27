@@ -193,8 +193,11 @@ a {
   text-align: left;
 }
 
-label:has(input[type='radio']) {
+label:has(input[type='radio']),
+label:has(input[type='checkbox']),
+label:has(select) {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 
@@ -213,6 +216,12 @@ label:has(input[type='radio']) {
 .card-back {
   display: flex;
   gap: 1rem;
+}
+
+.gameplay-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .loader {

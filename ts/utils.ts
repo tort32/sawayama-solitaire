@@ -14,6 +14,7 @@ import Cell from './entities/Cell';
 import FoundationCell from './entities/FoundationCell';
 import Stack from './entities/Stack';
 import {
+  AutoCollect,
   BankMove,
   CellMove,
   GameMove,
@@ -349,6 +350,8 @@ export const rewindGameState = (existingState: GameState) => {
  * there and no other card could still have to be placed on it. That is the case
  * once both cards of the opposite color that are one rank lower are on the
  * foundation. E.g., the five of spades has to wait for both red fours.
+ *
+ * With ACES_TWOS option, only aces and twos move.
  */
 export const shouldAutoMoveTopCard = (
   cellOrStack: Cell | Stack,
@@ -369,6 +372,10 @@ export const shouldAutoMoveTopCard = (
   // Only an ace could be placed on a two, and aces never have to be.
   if (rank === Rank.Ace || rank === Rank.Two) {
     return true;
+  }
+
+  if (store.settings.autoCollect.value !== AutoCollect.SMART) {
+    return false;
   }
 
   // The number of cards in a foundation cell is also its highest rank, so a

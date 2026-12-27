@@ -54,9 +54,21 @@ export interface GameState {
   movesCache: GameMove[];
 }
 
+/** Which cards move to the foundation by themselves. */
+export enum AutoCollect {
+  // none
+  DISABLED = 'disabled',
+  // aces, and twos once their ace is there
+  ACES_TWOS = 'aces-twos',
+  // any card no other card could still have to be placed on
+  SMART = 'smart'
+}
+
 export interface Settings {
+  autoCollect: Signal<AutoCollect>;
   backgroundColor: Signal<string>;
   cardBack: Signal<string>;
+  playableDraw: Signal<boolean>;
 }
 
 /** Extra drop-target area around a card-sized slot. */
@@ -130,8 +142,10 @@ export const store: IStore = {
   moves: signal([]),
   movesCache: signal([]),
   settings: {
+    autoCollect: signal(AutoCollect.SMART),
     backgroundColor: signal('#505459'),
-    cardBack: signal('back_red')
+    cardBack: signal('back_red'),
+    playableDraw: signal(true)
   },
   spritesheet: null,
 
