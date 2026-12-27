@@ -382,6 +382,75 @@ export default class AnimationController {
     this.trailStateByCard = new Map();
   }
 
+  /**
+   * Gathers the bank cards into a pile, calls `swap` to change which cards are
+   * in the bank and in what order, then fans the new cards back out. Resolves
+   * false if the animation was cancelled; `swap` is not called if that happens
+   * before the gather finishes.
+   */
+  async shuffleBank(
+    bank: Stack,
+    deckCards: ContainerChild[],
+    swap: () => void
+  ) {
+    const run = (params: AnimationParams, targets: object[]) =>
+      new Promise<boolean>((resolve) => {
+        if (!targets.length) {
+          return resolve(true);
+        }
+
+        this.activeAnimations.push(
+          animate(targets, {
+            ...params,
+            onComplete: (anim) => {
+              this.removeActiveAnimation(anim);
+              resolve(true);
+            },
+            onPause: (anim) => {
+              this.removeActiveAnimation(anim);
+              resolve(false);
+            }
+          })
+        );
+      });
+
+    const cascade = deckCards.length
+      ? this.deckCascade(deckCards)
+      : Promise.resolve(true);
+
+    // gather the bank cards to the left, with a little hop
+    const gathered = await run(
+      {
+        x: 0,
+        y: [{ to: -store.layout.CARD_H / 8 }, { to: 0 }],
+        duration: 250,
+        ease: 'inOutQuad',
+        delay: stagger(15, { reversed: true })
+      },
+      [...bank.children]
+    );
+
+    if (!gathered) {
+      return false;
+    }
+
+    swap();
+
+    // fan the shuffled cards back out
+    const spread = await run(
+      {
+        x: (_: Card, i: number) => i * store.layout.CARD_OFFSET_HORIZONTAL,
+        duration: 300,
+        ease: 'outQuad',
+        delay: stagger(20)
+      },
+      [...bank.children]
+    );
+
+    await cascade;
+    return spread;
+  }
+
   toHand() {
     return new Promise((resolve, _) => {
       this.completeHandAnimation();

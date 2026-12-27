@@ -53,6 +53,8 @@ import {
 export default class Game {
   animator: AnimationController | null = null;
   app: Application | null = null;
+  // > 0 while auto-moves (including the final win sweep) are running
+  autoMoveDepth = 0;
   bank: Stack | null = null;
   bankBg: Container<Graphics> | null = null;
   board: Cell[] = [];
@@ -65,7 +67,9 @@ export default class Game {
   handOffset: [number, number] = [0, 0];
   handOrigin = '';
   input: InputController | null = null;
+  isDealing = false;
   isGameOver = false;
+  isShuffling = false;
   settings: SettingsController | null = null;
   view: ViewController | null = null;
 
@@ -140,6 +144,7 @@ export default class Game {
         reset: this.tryReset.bind(this),
         rewindGame: this.rewindGame.bind(this),
         showSettings: this.settings.openDialog.bind(this.settings),
+        shuffle: this.tryShuffle.bind(this),
         tryRelease: this.tryRelease.bind(this),
         trySelect: this.trySelect.bind(this),
         undo: this.tryUndo.bind(this)
@@ -153,6 +158,8 @@ export default class Game {
         this.endingGameState = this.getGameStateObject();
         this.view.showWinOverlay();
       }
+
+      this.refreshShuffleButton();
     });
 
     window.addEventListener('hashchange', async (event) => {
@@ -169,6 +176,8 @@ export default class Game {
         this.endingGameState = this.getGameStateObject();
         this.view.showWinOverlay();
       }
+
+      this.refreshShuffleButton();
     });
   }
 
@@ -184,16 +193,25 @@ export default class Game {
   }
 
   async checkForConditions() {
-    // Check for a win first so that the final sweep places the remaining cards
-    // and undoing the win goes back to before the player's last move.
-    if (this.checkForWin()) {
-      return this.gameOver();
-    }
+    this.autoMoveDepth++;
+    this.refreshShuffleButton();
 
-    const cardsWereMoved = await this.checkForFoundationCards();
+    try {
+      // Check for a win first so that the final sweep places the remaining
+      // cards and undoing the win goes back to before the player's last move.
+      if (this.checkForWin()) {
+        return await this.gameOver();
+      }
 
-    if (cardsWereMoved) {
-      this.saveGameState();
+      const cardsWereMoved = await this.checkForFoundationCards();
+
+      if (cardsWereMoved) {
+        this.saveGameState();
+      }
+    } finally {
+      if(this.autoMoveDepth > 0)
+      	--this.autoMoveDepth;
+      this.refreshShuffleButton();
     }
   }
 
@@ -288,15 +306,23 @@ export default class Game {
   }
 
   async dealCards() {
-    for (const col of DEAL_ORDER) {
-      const card = await this.dealNextCard(col);
+    this.isDealing = true;
+    this.refreshShuffleButton();
 
-      if (!card) {
-        return false;
+    try {
+      for (const col of DEAL_ORDER) {
+        const card = await this.dealNextCard(col);
+
+        if (!card) {
+          return false;
+        }
       }
-    }
 
-    return true;
+      return true;
+    } finally {
+      this.isDealing = false;
+      this.refreshShuffleButton();
+    }
   }
 
   dealNextCard(col = 0) {
@@ -955,6 +981,10 @@ export default class Game {
     this.animator.resetWinAnimation();
     this.animator.cancelActiveAnimations();
 
+    // Cancelled auto-move chains may never settle, so don't wait on them.
+    this.autoMoveDepth = 0;
+    this.refreshShuffleButton();
+
     this.endingGameState = null;
 
     // remove all cards from the game view and reset them
@@ -986,6 +1016,7 @@ export default class Game {
       await this.initGameState(existingState);
       this.input.clicksDisabled = false;
       this.input.enableButton('share');
+      this.refreshShuffleButton();
       return;
     }
 
@@ -1004,6 +1035,110 @@ export default class Game {
     this.saveGameState();
     this.input.clicksDisabled = false;
     this.input.enableButton('share');
+    this.refreshShuffleButton();
+  }
+
+  /**
+   * Shuffles the cards of the deck (stock) and the bank (waste) together. Each
+   * keeps its number of cards, so the deck still draws in threes and the free
+   * cell stays as it is. The tableau and foundation are not touched, and no
+   * auto-move follows. The shuffle starts a new move history, since undoing
+   * the earlier draws no longer matches where the cards are.
+   */
+  async tryShuffle() {
+    if (!this.canShuffle() || this.animator.isAnimating) {
+      return;
+    }
+
+    this.isShuffling = true;
+    this.input.clicksDisabled = true;
+    this.refreshShuffleButton();
+
+    let finished = false;
+    let cancelled = false;
+
+    try {
+      // put back a card the player is holding first
+      if (store.hand.count) {
+        this.input.currentState = InputState.IDLE;
+        await this.returnHandToOrigin();
+      }
+
+      const pool = shuffleCards([...this.deck, ...this.bank.children]);
+      const newDeck = pool.slice(0, this.deck.length);
+      const newBank = pool.slice(this.deck.length);
+
+      this.bank.children.forEach((card) => (card.eventMode = 'none'));
+
+      finished = await this.animator.shuffleBank(
+        this.bank,
+        [...this.deckSprites.children],
+        () => {
+          this.bank.removeChildren();
+          newBank.forEach((card) => {
+            card.x = 0;
+            card.y = 0;
+            card.alpha = 1;
+            card.eventMode = 'none';
+          });
+          this.bank.addChild(...newBank);
+          this.deck = newDeck;
+        }
+      );
+
+      // a reset cancelled the animation and now owns the game state
+      if (!finished) {
+        cancelled = true;
+        return;
+      }
+
+      this.bank.alignCardsHorizontally();
+      this.refreshBank();
+
+      // Since game ends with a Suffle, clear the history
+      store.moves.value = [];
+      store.movesCache.value = [];
+    } finally {
+      this.isShuffling = false;
+
+      if (!cancelled) {
+        this.input.clicksDisabled = false;
+      }
+
+      if (finished) {
+        this.saveGameState();
+      }
+
+      this.refreshShuffleButton();
+    }
+  }
+
+  canShuffle() {
+    const heldFromBank =
+      this.handOrigin === BANK_LABEL ? store.hand?.count ?? 0 : 0;
+    const cardsToShuffle = this.deck.length + this.bank.count + heldFromBank;
+
+    return (
+      Boolean(this.input) &&
+      !this.input.clicksDisabled &&
+      !this.isDealing &&
+      !this.isShuffling &&
+      !this.isGameOver &&
+      this.autoMoveDepth === 0 &&
+      cardsToShuffle > 1
+    );
+  }
+
+  refreshShuffleButton() {
+    if (!this.input) {
+      return;
+    }
+
+    if (this.canShuffle()) {
+      this.input.enableButton('shuffle');
+    } else {
+      this.input.disableButton('shuffle');
+    }
   }
 
   async trySelect(obj: Card | Cell | Container) {

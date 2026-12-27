@@ -18,6 +18,7 @@ export interface InputActions {
   reset: () => void;
   rewindGame: () => void;
   showSettings: () => void;
+  shuffle: () => void;
   tryRelease: (obj: Card | Cell | Container) => void;
   trySelect: (obj: Card | Cell | Container) => void;
   undo: () => void;
@@ -197,6 +198,12 @@ export default class InputController {
         });
 
         btn.removeAttribute('disabled');
+      }
+
+      if ('shuffle' in btn.dataset) {
+        btn.addEventListener('click', () => {
+          this.actions.shuffle();
+        });
       }
 
       if ('share' in btn.dataset) {
