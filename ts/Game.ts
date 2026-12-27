@@ -355,6 +355,9 @@ export default class Game {
       return;
     }
 
+    // before the cards fly out, make sure the one landing on top is playable
+    this.arrangeDrawForPlay();
+
     for (let i = 0; i < 3; i++) {
       if (!this.deck.length) {
         continue;
@@ -375,6 +378,42 @@ export default class Game {
     if (!this.deck.length) {
       this.deckCell.eventMode = 'static';
     }
+  }
+
+  /**
+   * Looks at the three cards about to be drawn. If the last drawn card can't
+   * be played but one of the other two can, the two swap places in the deck.
+   */
+  arrangeDrawForPlay() {
+    if (this.deck.length < 3) {
+      return;
+    }
+
+    const last = this.deck.length - 3;
+
+    if (this.isCardPlayable(this.deck[last])) {
+      return;
+    }
+
+    // try the middle card first, then the first one drawn
+    for (const i of [last + 1, last + 2]) {
+      if (this.isCardPlayable(this.deck[i])) {
+        [this.deck[last], this.deck[i]] = [this.deck[i], this.deck[last]];
+        return;
+      }
+    }
+  }
+
+  /**
+   * Whether a card could go on a tableau column (or on its foundation).
+   */
+  isCardPlayable(card: Card) {
+    return (
+      this.board.some(
+        (cell) =>
+          !cell.topCard || isFirstCardAllowedOnSecond(card, cell.topCard)
+      ) || this.foundation.some((tray) => tray.nextCardNeeded() === card.label)
+    );
   }
 
   async gameOver() {
