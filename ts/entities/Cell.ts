@@ -1,6 +1,11 @@
-import { Container, FederatedPointerEvent, Graphics } from 'pixi.js';
+import {
+  Container,
+  FederatedPointerEvent,
+  Graphics,
+  Rectangle
+} from 'pixi.js';
 import { CELL_STACK_LABEL } from '../constants';
-import { store } from '../store';
+import { HitPadding, store } from '../store';
 import Card from './Card';
 import Stack from './Stack';
 
@@ -81,6 +86,24 @@ export default class Cell extends Container {
 
   alignCards() {
     this.stack.alignCards();
+  }
+
+  /**
+   * Makes the cell a bigger drop target: an invisible area of one card plus
+   * the given padding, behind everything else in the cell.
+   */
+  setHitPadding(pad: HitPadding) {
+    const { CARD_W, CARD_H } = store.layout;
+    // Left in its default 'passive' mode on purpose: a hit inside it then
+    // resolves to this cell, not to the zone itself.
+    const zone = new Container({ label: `${this.label}_HIT_ZONE` });
+    zone.hitArea = new Rectangle(
+      -pad.width / 2,
+      -pad.top,
+      CARD_W + pad.width,
+      CARD_H + pad.top + pad.bottom
+    );
+    this.addChildAt(zone, 0);
   }
 
   getCard(label: string) {

@@ -38,7 +38,6 @@ import {
   getNumericalRank,
   getTargetCell,
   isBankObj,
-  isCardOnBoard,
   isFairDeal,
   isFirstCardAllowedOnSecond,
   pushAutoMoveToStore,
@@ -103,6 +102,13 @@ export default class Game {
     // set up the deck and deck cell
     this.deckCell = this.view.initDeckCell();
     this.deckSprites = this.view.initDeckSprites();
+
+    // enlarge drop targets
+    this.foundation.forEach((tray) =>
+      tray.setHitPadding(store.layout.HIT_PAD_SLOT)
+    );
+    this.deckCell.setHitPadding(store.layout.HIT_PAD_SLOT);
+    this.board.forEach((cell) => cell.setHitPadding(store.layout.HIT_PAD_BOARD));
 
     // init the hand stack
     store.hand = new Hand();
@@ -915,6 +921,11 @@ export default class Game {
       return;
     }
 
+    // Same if deck is not cleared yet (hit area can still may be reached).
+    if (targetCell.label === DECK_CELL_LABEL && this.deck.length > 0) {
+      return;
+    }
+
     // If the target is an empty cell, place the hand.
     if (targetCell && targetCell.count === 0) {
       return this.moveHandToCell(targetCell);
@@ -925,8 +936,7 @@ export default class Game {
     // If the target is a non-empty cell and the top card in the hand can be
     // placed on it, then move the hand to that cell.
     const isValidBoardPlacement =
-      obj instanceof Card &&
-      isCardOnBoard(obj) &&
+      targetCell.label.startsWith(BOARD_CELL_LABEL) &&
       isFirstCardAllowedOnSecond(card, targetCard);
 
     if (isValidBoardPlacement) {

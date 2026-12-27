@@ -59,6 +59,14 @@ export interface Settings {
   cardBack: Signal<string>;
 }
 
+/** Extra drop-target area around a card-sized slot. */
+export interface HitPadding {
+  top: number;
+  bottom: number;
+  // for left and right combined
+  width: number;
+}
+
 interface IStore {
   gameState: GameState | null;
   hand: Hand | null;
@@ -76,6 +84,8 @@ interface IStore {
     FOUNDATION_BG_POS: { x: number; y: number };
     FOUNDATION_H: number;
     FOUNDATION_W: number;
+    HIT_PAD_BOARD: HitPadding;
+    HIT_PAD_SLOT: HitPadding;
     STACK_GAP: number;
     VIEW_H: number;
     VIEW_W: number;
@@ -109,6 +119,9 @@ export const store: IStore = {
     FOUNDATION_BG_POS: { x: 0, y: 0 },
     FOUNDATION_H: 0,
     FOUNDATION_W: 0,
+    // Drop-target padding. Each value is half the gap so padded areas never overlap.
+    HIT_PAD_BOARD: { top: 0, bottom: 0, width: 0 },
+    HIT_PAD_SLOT: { top: 0, bottom: 0, width: 0 },
     STACK_GAP: 0,
     VIEW_H: 0,
     VIEW_W: 0
@@ -169,6 +182,25 @@ export const store: IStore = {
         store.layout.CARD_H +
         store.layout.STACK_GAP
     };
+
+    // Gap between the deck/bank row and the board.
+    const rowGap =
+      store.layout.BOARD_POS.y - (store.layout.DECK_POS.y + store.layout.CARD_H);
+
+    // Foundations (stacked vertically) and the free cell.
+    store.layout.HIT_PAD_SLOT = {
+      top: store.layout.STACK_GAP / 2,
+      bottom: rowGap / 2, // free cell sits right above the board
+      width: store.layout.STACK_GAP
+    };
+
+    // Board columns: the whole lane down to the bottom of the view.
+    store.layout.HIT_PAD_BOARD = {
+      top: rowGap / 2,
+      bottom:
+        store.layout.VIEW_H - store.layout.BOARD_POS.y - store.layout.CARD_H,
+      width: store.layout.STACK_GAP
+    };
   },
 
   makeMobileLayout() {
@@ -224,6 +256,28 @@ export const store: IStore = {
       store.layout.STACK_GAP +
       store.layout.CARD_H * 9 +
       store.layout.STACK_GAP * 3;
+
+    // Gap between the top row (free cell, foundations) and the bank.
+    const topRowGap =
+      store.layout.BANK_POS.y - (store.layout.DECK_POS.y + store.layout.CARD_H);
+    // Gap between the bank and the board.
+    const boardGap =
+      store.layout.BOARD_POS.y - (store.layout.BANK_POS.y + store.layout.CARD_H);
+
+    // Free cell and foundations, all in the top row.
+    store.layout.HIT_PAD_SLOT = {
+      top: store.layout.DECK_POS.y, // up to the top edge of the view
+      bottom: topRowGap / 2,
+      width: store.layout.STACK_GAP
+    };
+
+    // Board columns: the whole lane down to the bottom of the view.
+    store.layout.HIT_PAD_BOARD = {
+      top: boardGap / 2,
+      bottom:
+        store.layout.VIEW_H - store.layout.BOARD_POS.y - store.layout.CARD_H,
+      width: store.layout.STACK_GAP
+    };
   }
 };
 
