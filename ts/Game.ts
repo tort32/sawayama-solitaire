@@ -291,14 +291,9 @@ export default class Game {
 
   createBoard() {
     for (let i = 0; i < 7; i++) {
-      let x = store.layout.BOARD_POS.x;
-
-      if (i > 0) {
-        x =
-          store.layout.BOARD_POS.x +
-          store.layout.CARD_W * i +
-          store.layout.STACK_GAP * i;
-      }
+      const x =
+        store.layout.BOARD_POS.x +
+        (store.layout.CARD_W + store.layout.COLUMN_GAP) * i;
 
       const y = store.layout.BOARD_POS.y;
 

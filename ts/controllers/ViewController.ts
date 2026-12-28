@@ -185,16 +185,16 @@ export default class ViewController {
     const positionTray = (tray: FoundationCell, idx) => {
       if (store.isMobile) {
         tray.x =
-          store.layout.VIEW_W -
-          (store.layout.STACK_GAP + store.layout.CARD_W) * (idx + 1);
+          store.layout.BOARD_POS.x +
+          (store.layout.CARD_W + store.layout.COLUMN_GAP) * (6 - idx);
         tray.y = store.layout.DECK_POS.y;
         return;
       }
 
       tray.x = store.layout.STACK_GAP;
       tray.y =
-        store.layout.STACK_GAP +
-        idx * (store.layout.CARD_H + store.layout.STACK_GAP);
+        store.layout.DECK_POS.y +
+        idx * (store.layout.BOARD_POS.y - store.layout.DECK_POS.y);
     };
 
     foundation.forEach(positionTray);

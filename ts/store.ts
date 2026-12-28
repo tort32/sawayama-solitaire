@@ -92,6 +92,7 @@ interface IStore {
     CARD_OFFSET_HORIZONTAL: number;
     CARD_OFFSET_VERTICAL: number;
     CARD_W: number;
+    COLUMN_GAP: number;
     DECK_POS: { x: number; y: number };
     FOUNDATION_BG_POS: { x: number; y: number };
     FOUNDATION_H: number;
@@ -126,6 +127,7 @@ export const store: IStore = {
     CARD_OFFSET_HORIZONTAL: 0,
     CARD_OFFSET_VERTICAL: 0,
     CARD_W: 0,
+    COLUMN_GAP: 0,
     DECK_POS: { x: 0, y: 0 },
     // The position of the foundation background
     FOUNDATION_BG_POS: { x: 0, y: 0 },
@@ -155,6 +157,7 @@ export const store: IStore = {
     store.layout.CARD_OFFSET_VERTICAL = store.layout.CARD_H / 4.75;
     store.layout.CARD_OFFSET_HORIZONTAL = store.layout.CARD_W / 4.25;
     store.layout.STACK_GAP = 18;
+    store.layout.COLUMN_GAP = store.layout.STACK_GAP;
 
     store.layout.FOUNDATION_W =
       store.layout.CARD_W + store.layout.STACK_GAP * 2;
@@ -201,9 +204,9 @@ export const store: IStore = {
     const rowGap =
       store.layout.BOARD_POS.y - (store.layout.DECK_POS.y + store.layout.CARD_H);
 
-    // Foundations (stacked vertically) and the free cell.
+    // Foundations (stacked vertically, rowGap apart) and the free cell.
     store.layout.HIT_PAD_SLOT = {
-      top: store.layout.STACK_GAP / 2,
+      top: rowGap / 2,
       bottom: rowGap / 2, // free cell sits right above the board
       width: store.layout.STACK_GAP
     };
@@ -213,7 +216,7 @@ export const store: IStore = {
       top: rowGap / 2,
       bottom:
         store.layout.VIEW_H - store.layout.BOARD_POS.y - store.layout.CARD_H,
-      width: store.layout.STACK_GAP
+      width: store.layout.COLUMN_GAP
     };
   },
 
@@ -221,13 +224,19 @@ export const store: IStore = {
     store.layout.CARD_W = 50;
     store.layout.CARD_H = Math.round(store.layout.CARD_W * 1.33333333);
     store.layout.CARD_OFFSET_VERTICAL = store.layout.CARD_H / 2;
-    store.layout.CARD_OFFSET_HORIZONTAL = store.layout.CARD_W / 2.75;
     store.layout.STACK_GAP = 10;
     store.layout.BORDER_RADIUS = 5;
 
     store.layout.VIEW_W =
       (store.layout.CARD_W + store.layout.STACK_GAP) * 7 +
       store.layout.STACK_GAP * 7;
+
+    // left and right padding of the board
+    const boardPadding = store.layout.STACK_GAP * 2;
+
+    // the rest of the width goes into the six gaps between the columns
+    store.layout.COLUMN_GAP =
+      (store.layout.VIEW_W - store.layout.CARD_W * 7 - boardPadding * 2) / 6;
 
     store.layout.FOUNDATION_BG_POS = {
       x: 0,
@@ -238,23 +247,29 @@ export const store: IStore = {
     store.layout.FOUNDATION_H =
       store.layout.CARD_H + store.layout.STACK_GAP * 2;
 
+    // the deck lines up with the first column
     store.layout.DECK_POS = {
-      x: store.layout.STACK_GAP,
+      x: boardPadding,
       y: store.layout.STACK_GAP + store.layout.FOUNDATION_BG_POS.y
     };
 
+    // the bank spans from the first column to the last one
     store.layout.BANK_POS = {
-      x: store.layout.DECK_POS.x,
+      x: boardPadding,
       y:
         store.layout.FOUNDATION_H +
         store.layout.FOUNDATION_BG_POS.y +
         store.layout.STACK_GAP
     };
 
-    store.layout.BANK_W = store.layout.VIEW_W - store.layout.STACK_GAP * 2;
+    store.layout.BANK_W = store.layout.VIEW_W - boardPadding * 2;
+
+    // fit the whole deck (24 cards after the deal) in the bank
+    store.layout.CARD_OFFSET_HORIZONTAL =
+      (store.layout.BANK_W - store.layout.CARD_W) / (24 - 1);
 
     store.layout.BOARD_POS = {
-      x: store.layout.STACK_GAP * 4,
+      x: boardPadding,
       y:
         store.layout.FOUNDATION_BG_POS.y +
         store.layout.FOUNDATION_H +
@@ -278,11 +293,11 @@ export const store: IStore = {
     const boardGap =
       store.layout.BOARD_POS.y - (store.layout.BANK_POS.y + store.layout.CARD_H);
 
-    // Free cell and foundations, all in the top row.
+    // Free cell and foundations, all in the top row, aligned with the columns.
     store.layout.HIT_PAD_SLOT = {
       top: store.layout.DECK_POS.y, // up to the top edge of the view
       bottom: topRowGap / 2,
-      width: store.layout.STACK_GAP
+      width: store.layout.COLUMN_GAP
     };
 
     // Board columns: the whole lane down to the bottom of the view.
@@ -290,7 +305,7 @@ export const store: IStore = {
       top: boardGap / 2,
       bottom:
         store.layout.VIEW_H - store.layout.BOARD_POS.y - store.layout.CARD_H,
-      width: store.layout.STACK_GAP
+      width: store.layout.COLUMN_GAP
     };
   }
 };
