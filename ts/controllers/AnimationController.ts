@@ -383,16 +383,11 @@ export default class AnimationController {
   }
 
   /**
-   * Gathers the bank cards into a pile, calls `swap` to change which cards are
-   * in the bank and in what order, then fans the new cards back out. Resolves
-   * false if the animation was cancelled; `swap` is not called if that happens
-   * before the gather finishes.
+   * Gathers the bank cards into a pile, calls `swap` to reorder them, then fans
+   * them back out. Resolves false if the animation was cancelled; `swap` is not
+   * called if that happens before the gather finishes.
    */
-  async shuffleBank(
-    bank: Stack,
-    deckCards: ContainerChild[],
-    swap: () => void
-  ) {
+  async shuffleBank(bank: Stack, swap: () => void) {
     const run = (params: AnimationParams, targets: object[]) =>
       new Promise<boolean>((resolve) => {
         if (!targets.length) {
@@ -414,10 +409,6 @@ export default class AnimationController {
         );
       });
 
-    const cascade = deckCards.length
-      ? this.deckCascade(deckCards)
-      : Promise.resolve(true);
-
     // gather the bank cards to the left, with a little hop
     const gathered = await run(
       {
@@ -436,18 +427,17 @@ export default class AnimationController {
 
     swap();
 
-    // fan the shuffled cards back out
+    // Fan the shuffled cards back out.
     const spread = await run(
       {
         x: (_: Card, i: number) => i * store.layout.CARD_OFFSET_HORIZONTAL,
         duration: 300,
         ease: 'outQuad',
-        delay: stagger(20)
+        delay: stagger(20, { reversed: true })
       },
       [...bank.children]
     );
 
-    await cascade;
     return spread;
   }
 

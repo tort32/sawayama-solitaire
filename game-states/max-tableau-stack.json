@@ -79,5 +79,6 @@
     "spades": []
   },
   "moves": [],
+  "movesBeforeShuffle": 0,
   "movesCache": []
 }

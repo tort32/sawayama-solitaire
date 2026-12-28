@@ -279,6 +279,7 @@ export const rewindGameState = (existingState: GameState) => {
       [Suit.Spades]: [...existingState.foundation[Suit.Spades]]
     },
     moves: [...existingState.moves],
+    movesBeforeShuffle: existingState.movesBeforeShuffle,
     movesCache: [...existingState.movesCache]
   };
 
@@ -387,7 +388,10 @@ export const shouldAutoMoveTopCard = (
     .every((cell) => cell.count >= cardsRequired);
 };
 
-export function shuffleCards(cards: Card[]): Card[] {
+export function shuffleCards(
+  cards: Card[],
+  canBeTop?: (card: Card) => boolean
+): Card[] {
   // Create a copy of the original array to avoid modifying it directly
   const shuffledCards = [...cards];
 
@@ -395,6 +399,19 @@ export function shuffleCards(cards: Card[]): Card[] {
   for (let i = shuffledCards.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffledCards[i], shuffledCards[j]] = [shuffledCards[j], shuffledCards[i]];
+  }
+
+  if (canBeTop && shuffledCards.length) {
+    // the order is already random, so the first match is a random one
+    const i = shuffledCards.findIndex(canBeTop);
+    const last = shuffledCards.length - 1;
+
+    if (i !== -1) {
+      [shuffledCards[i], shuffledCards[last]] = [
+        shuffledCards[last],
+        shuffledCards[i]
+      ];
+    }
   }
 
   return shuffledCards;
@@ -486,6 +503,7 @@ export const smushGameState = (state: GameState) => ({
     [Suit.Spades]: smushCardIds(state.foundation[Suit.Spades])
   },
   moves: smushMoves(state.moves),
+  movesBeforeShuffle: state.movesBeforeShuffle,
   movesCache: smushMoves(state.movesCache)
 });
 
@@ -539,5 +557,6 @@ export const unsmushGameState = (
     [Suit.Spades]: unsmushCardIds(state.foundation[Suit.Spades])
   },
   moves: unsmushMoves(state.moves),
+  movesBeforeShuffle: state.movesBeforeShuffle,
   movesCache: unsmushMoves(state.movesCache)
 });

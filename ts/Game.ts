@@ -160,7 +160,11 @@ export default class Game {
         this.view.showWinOverlay();
       }
 
-      this.refreshShuffleButton();
+      store.settings.allowBankShuffle.subscribe((allowed) => {
+          document.querySelector<HTMLButtonElement>('[data-shuffle]').hidden =
+            !allowed;
+          this.refreshShuffleButton();
+        });
     });
 
     window.addEventListener('hashchange', async (event) => {
@@ -605,6 +609,7 @@ export default class Game {
 
     store.moves.value = moves;
     store.movesCache.value = movesCache;
+    store.movesBeforeShuffle = existingState.movesBeforeShuffle;
     this.saveGameState();
   }
 
@@ -877,6 +882,7 @@ export default class Game {
         spades: spades.cards.map((c) => c.label)
       },
       moves: store.moves.value,
+      movesBeforeShuffle: store.movesBeforeShuffle,
       movesCache: store.movesCache.value
     };
     return game;
@@ -1066,6 +1072,7 @@ export default class Game {
 
     store.moves.value = [];
     store.movesCache.value = [];
+    store.movesBeforeShuffle = 0;
     const dealt = await this.dealCards();
 
     if (!dealt) {
@@ -1080,11 +1087,9 @@ export default class Game {
   }
 
   /**
-   * Shuffles the cards of the deck (stock) and the bank (waste) together. Each
-   * keeps its number of cards, so the deck still draws in threes and the free
-   * cell stays as it is. The tableau and foundation are not touched, and no
-   * auto-move follows. The shuffle starts a new move history, since undoing
-   * the earlier draws no longer matches where the cards are.
+   * Shuffles cards of the bank. The deck, tableau, free cell and foundation
+   * are not touched, and no auto-move follows. The shuffle starts a new move
+   * history, since undoing the earlier draws no longer matches where the cards are.
    */
   async tryShuffle() {
     if (!this.canShuffle() || this.animator.isAnimating) {
@@ -1105,27 +1110,17 @@ export default class Game {
         await this.returnHandToOrigin();
       }
 
-      const pool = shuffleCards([...this.deck, ...this.bank.children]);
-      const newDeck = pool.slice(0, this.deck.length);
-      const newBank = pool.slice(this.deck.length);
+      const newBank = shuffleCards(this.bank.children, (card) =>
+        this.isCardPlayable(card)
+      );
 
       this.bank.children.forEach((card) => (card.eventMode = 'none'));
 
-      finished = await this.animator.shuffleBank(
-        this.bank,
-        [...this.deckSprites.children],
-        () => {
-          this.bank.removeChildren();
-          newBank.forEach((card) => {
-            card.x = 0;
-            card.y = 0;
-            card.alpha = 1;
-            card.eventMode = 'none';
-          });
-          this.bank.addChild(...newBank);
-          this.deck = newDeck;
-        }
-      );
+      finished = await this.animator.shuffleBank(this.bank, () => {
+        // re-adding the cards puts them in the new z-order
+        this.bank.removeChildren();
+        this.bank.addChild(...newBank);
+      });
 
       // a reset cancelled the animation and now owns the game state
       if (!finished) {
@@ -1136,7 +1131,9 @@ export default class Game {
       this.bank.alignCardsHorizontally();
       this.refreshBank();
 
-      // Since game ends with a Suffle, clear the history
+      // Since game ends with a Suffle, clear the history, but keep counting
+      // its moves for the final move count
+      store.movesBeforeShuffle += store.moves.value.length + 1;
       store.moves.value = [];
       store.movesCache.value = [];
     } finally {
@@ -1155,9 +1152,11 @@ export default class Game {
   }
 
   canShuffle() {
-    const heldFromBank =
-      this.handOrigin === BANK_LABEL ? store.hand?.count ?? 0 : 0;
-    const cardsToShuffle = this.deck.length + this.bank.count + heldFromBank;
+    if (!store.settings.allowBankShuffle.value) {
+      return false;
+    }
+
+    const bankCards = this.getBankCards();
 
     return (
       Boolean(this.input) &&
@@ -1166,8 +1165,19 @@ export default class Game {
       !this.isShuffling &&
       !this.isGameOver &&
       this.autoMoveDepth === 0 &&
-      cardsToShuffle > 1
+      bankCards.length > 1 &&
+      bankCards.some((card) => this.isCardPlayable(card))
     );
+  }
+
+  // The bank's cards, including one the player is holding from it.
+  getBankCards(): Card[] {
+    const held =
+      this.handOrigin === BANK_LABEL && store.hand?.count
+        ? store.hand.children
+        : [];
+
+    return [...this.bank.children, ...held];
   }
 
   refreshShuffleButton() {

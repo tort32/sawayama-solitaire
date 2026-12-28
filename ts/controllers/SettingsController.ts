@@ -34,6 +34,7 @@ export default class SettingsController {
     ['#b3b0aa', 'Bombay'],
     ['#377d21', 'WinXP']
   ];
+  allowBankShuffleCheckbox: HTMLInputElement | null = null;
   autoCollectSelect: HTMLSelectElement | null = null;
   playableDrawCheckbox: HTMLInputElement | null = null;
   view: ViewController | null = null;
@@ -55,6 +56,7 @@ export default class SettingsController {
     this.initCardBackPicker();
     this.initPlayableDrawCheckbox();
     this.initAutoCollectOption();
+    this.initAllowBankShuffleCheckbox();
 
     document
       .querySelector('[data-close-settings]')
@@ -135,6 +137,17 @@ export default class SettingsController {
     });
   }
 
+  initAllowBankShuffleCheckbox() {
+    this.allowBankShuffleCheckbox = document.querySelector(
+      '[data-allow-bank-shuffle]'
+    );
+
+    this.allowBankShuffleCheckbox.addEventListener('change', () => {
+      store.settings.allowBankShuffle.value =
+        this.allowBankShuffleCheckbox.checked;
+    });
+  }
+
   initStoreSettings() {
     const existingSettings = localStorage.getItem('gameSettings');
 
@@ -157,6 +170,10 @@ export default class SettingsController {
       if (Object.values(AutoCollect).includes(settings.autoCollect)) {
         store.settings.autoCollect.value = settings.autoCollect;
       }
+
+      if (typeof settings.allowBankShuffle === 'boolean') {
+        store.settings.allowBankShuffle.value = settings.allowBankShuffle;
+      }
     }
 
     effect(() => {
@@ -169,7 +186,8 @@ export default class SettingsController {
           backgroundColor: store.settings.backgroundColor.value,
           cardBack: store.settings.cardBack.value,
           playableDraw: store.settings.playableDraw.value,
-          autoCollect: store.settings.autoCollect.value
+          autoCollect: store.settings.autoCollect.value,
+          allowBankShuffle: store.settings.allowBankShuffle.value
         })
       );
     });
@@ -190,5 +208,7 @@ export default class SettingsController {
 
     this.playableDrawCheckbox.checked = store.settings.playableDraw.value;
     this.autoCollectSelect.value = store.settings.autoCollect.value;
+    this.allowBankShuffleCheckbox.checked =
+      store.settings.allowBankShuffle.value;
   }
 }

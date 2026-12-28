@@ -65,5 +65,6 @@
     "spades": ["a_spades", "2_spades"]
   },
   "moves": [],
+  "movesBeforeShuffle": 0,
   "movesCache": []
 }

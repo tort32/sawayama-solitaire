@@ -51,6 +51,7 @@ export interface GameState {
     [Suit.Spades]: string[];
   };
   moves: GameMove[];
+  movesBeforeShuffle: number;
   movesCache: GameMove[];
 }
 
@@ -65,6 +66,7 @@ export enum AutoCollect {
 }
 
 export interface Settings {
+  allowBankShuffle: Signal<boolean>;
   autoCollect: Signal<AutoCollect>;
   backgroundColor: Signal<string>;
   cardBack: Signal<string>;
@@ -107,6 +109,7 @@ interface IStore {
   makeMobileLayout: () => void;
   mousePosition: [number, number];
   moves: Signal<GameMove[]>;
+  movesBeforeShuffle: number;
   movesCache: Signal<GameMove[]>;
   settings: Settings;
   spritesheet: Spritesheet | null;
@@ -142,8 +145,10 @@ export const store: IStore = {
   },
   mousePosition: [0, 0],
   moves: signal([]),
+  movesBeforeShuffle: 0,
   movesCache: signal([]),
   settings: {
+    allowBankShuffle: signal(false),
     autoCollect: signal(AutoCollect.SMART),
     backgroundColor: signal('#505459'),
     cardBack: signal('back_red'),
