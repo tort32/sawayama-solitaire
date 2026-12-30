@@ -165,6 +165,10 @@ export default class Game {
             !allowed;
           this.refreshShuffleButton();
         });
+
+      store.settings.allowUndoRedo.subscribe((allowed) => {
+        document.querySelector<HTMLElement>('.undo-redo').hidden = !allowed;
+      });
     });
 
     window.addEventListener('hashchange', async (event) => {

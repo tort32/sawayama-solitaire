@@ -67,6 +67,7 @@ export enum AutoCollect {
 
 export interface Settings {
   allowBankShuffle: Signal<boolean>;
+  allowUndoRedo: Signal<boolean>;
   autoCollect: Signal<AutoCollect>;
   backgroundColor: Signal<string>;
   cardBack: Signal<string>;
@@ -149,6 +150,7 @@ export const store: IStore = {
   movesCache: signal([]),
   settings: {
     allowBankShuffle: signal(false),
+    allowUndoRedo: signal(false),
     autoCollect: signal(AutoCollect.SMART),
     backgroundColor: signal('#505459'),
     cardBack: signal('back_red'),

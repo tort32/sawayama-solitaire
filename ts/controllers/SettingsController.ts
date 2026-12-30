@@ -35,6 +35,7 @@ export default class SettingsController {
     ['#377d21', 'WinXP']
   ];
   allowBankShuffleCheckbox: HTMLInputElement | null = null;
+  allowUndoRedoCheckbox: HTMLInputElement | null = null;
   autoCollectSelect: HTMLSelectElement | null = null;
   playableDrawCheckbox: HTMLInputElement | null = null;
   view: ViewController | null = null;
@@ -57,6 +58,7 @@ export default class SettingsController {
     this.initPlayableDrawCheckbox();
     this.initAutoCollectOption();
     this.initAllowBankShuffleCheckbox();
+    this.initAllowUndoRedoCheckbox();
 
     document
       .querySelector('[data-close-settings]')
@@ -148,6 +150,16 @@ export default class SettingsController {
     });
   }
 
+  initAllowUndoRedoCheckbox() {
+    this.allowUndoRedoCheckbox = document.querySelector(
+      '[data-allow-undo-redo]'
+    );
+
+    this.allowUndoRedoCheckbox.addEventListener('change', () => {
+      store.settings.allowUndoRedo.value = this.allowUndoRedoCheckbox.checked;
+    });
+  }
+
   initStoreSettings() {
     const existingSettings = localStorage.getItem('gameSettings');
 
@@ -174,6 +186,10 @@ export default class SettingsController {
       if (typeof settings.allowBankShuffle === 'boolean') {
         store.settings.allowBankShuffle.value = settings.allowBankShuffle;
       }
+
+      if (typeof settings.allowUndoRedo === 'boolean') {
+        store.settings.allowUndoRedo.value = settings.allowUndoRedo;
+      }
     }
 
     effect(() => {
@@ -187,7 +203,8 @@ export default class SettingsController {
           cardBack: store.settings.cardBack.value,
           playableDraw: store.settings.playableDraw.value,
           autoCollect: store.settings.autoCollect.value,
-          allowBankShuffle: store.settings.allowBankShuffle.value
+          allowBankShuffle: store.settings.allowBankShuffle.value,
+          allowUndoRedo: store.settings.allowUndoRedo.value
         })
       );
     });
@@ -208,7 +225,7 @@ export default class SettingsController {
 
     this.playableDrawCheckbox.checked = store.settings.playableDraw.value;
     this.autoCollectSelect.value = store.settings.autoCollect.value;
-    this.allowBankShuffleCheckbox.checked =
-      store.settings.allowBankShuffle.value;
+    this.allowBankShuffleCheckbox.checked = store.settings.allowBankShuffle.value;
+    this.allowUndoRedoCheckbox.checked = store.settings.allowUndoRedo.value;
   }
 }

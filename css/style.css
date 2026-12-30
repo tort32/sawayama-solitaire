@@ -112,6 +112,10 @@ h3 {
 .undo-redo {
   display: flex;
   gap: 0;
+
+  &[hidden] {
+    display: none;
+  }
 }
 
 .undo {
