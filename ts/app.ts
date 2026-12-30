@@ -21,6 +21,7 @@ async function init() {
     ? await Assets.load('images/deck-mobile.png')
     : await Assets.load('images/deck.png');
   const sheet = new Spritesheet(texture, deckData);
+  if (isMobile) texture.source.resolution = 0.5;
   await sheet.parse();
   store.spritesheet = sheet;
 

@@ -47,13 +47,15 @@ export default class Card extends Container {
     this.cardSprite.width = store.layout.CARD_W;
     this.cardSprite.height = store.layout.CARD_H;
 
-    // drop shadow
-    this.shadow = new DropShadowFilter({
-      alpha: store.isMobile ? 0.85 : 0.5,
-      blur: 1,
-      offset: new Point(0, 0),
-      resolution: app.renderer.resolution
-    });
+    // Drop shadow
+    if (!store.isMobile) {
+      this.shadow = new DropShadowFilter({
+        alpha: 0.5,
+        blur: 1,
+        offset: new Point(0, 0),
+        resolution: app.renderer.resolution
+      });
+    }
 
     this.glowHue = Math.random() * 360;
     this.glow = new GlowFilter({
@@ -90,7 +92,7 @@ export default class Card extends Container {
 
     const filters = [];
 
-    if (this.filters.includes(this.shadow)) {
+    if (this.shadow && this.filters?.includes(this.shadow)) {
       filters.push(this.shadow);
     }
 
@@ -130,7 +132,7 @@ export default class Card extends Container {
   }
 
   addShadow() {
-    if (!this.filters?.includes(this.shadow)) {
+    if (this.shadow && !this.filters?.includes(this.shadow)) {
       this.filters = [...(this.filters || []), this.shadow];
     }
   }

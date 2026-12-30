@@ -51,8 +51,8 @@ export default class ViewController {
       spriteWrap.x = 0;
       spriteWrap.y = i === 0 ? 0 : 0 - i + 0.5 * i;
 
-      // The last card gets a drop shadow.
-      if (i === count - 1) {
+      // The last card gets a drop shadow
+      if (i === count - 1 && !store.isMobile) {
         const shadow = new DropShadowFilter({
           alpha: 0.05,
           blur: 1,
