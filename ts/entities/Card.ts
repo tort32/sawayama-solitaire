@@ -164,7 +164,7 @@ export default class Card extends Container {
 
     const globalPosition = this.getGlobalPosition();
 
-    const { CARD_H, VIEW_H, VIEW_W } = store.layout;
+    const { CARD_H, CARD_W, VIEW_H, VIEW_W } = store.layout;
 
     if (globalPosition.y + CARD_H > VIEW_H) {
       this.velocityY = Math.abs(this.velocityY / 1.35);
@@ -174,7 +174,8 @@ export default class Card extends Container {
     // this.glow.color = new Color({ h: this.glowHue, s: 60, l: 80 });
     // this.overlay.color = new Color({ h: this.glowHue, s: 60, l: 50 });
 
-    if (globalPosition.x > VIEW_W + 10) {
+    // cards leave to the right on desktop and to the left on mobile
+    if (globalPosition.x > VIEW_W + 10 || globalPosition.x < -CARD_W - 10) {
       this.isHidden = true;
       this.visible = false;
       this.velocityX = 0;

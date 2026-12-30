@@ -63,6 +63,19 @@ export default class AnimationController {
     );
   }
 
+  // Whether anything is moving, including the win animation.
+  get isBusy() {
+    return (
+      this.isWinAnimation ||
+      this.activeAnimations.some(
+        (anim) => !anim.paused && !anim.completed && !anim.cancelled
+      ) ||
+      this.view.winAnimationCardLayer.children.some(
+        (card: Card) => card.velocityX || card.velocityY
+      )
+    );
+  }
+
   get isMobile() {
     return store.isMobile;
   }
@@ -507,7 +520,7 @@ export default class AnimationController {
 
       if (card.isHidden) {
         if (!background.isCachedAsTexture) {
-          background.cacheAsTexture(true);
+          background.cacheAsTexture(this.isMobile ? { resolution: 1 } : true);
         }
         this.trailStateByCard.delete(card);
         return;
