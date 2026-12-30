@@ -557,6 +557,6 @@ export const unsmushGameState = (
     [Suit.Spades]: unsmushCardIds(state.foundation[Suit.Spades])
   },
   moves: unsmushMoves(state.moves),
-  movesBeforeShuffle: state.movesBeforeShuffle,
+  movesBeforeShuffle: state.movesBeforeShuffle ?? 0,
   movesCache: unsmushMoves(state.movesCache)
 });

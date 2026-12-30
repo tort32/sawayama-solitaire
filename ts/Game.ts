@@ -882,7 +882,7 @@ export default class Game {
         spades: spades.cards.map((c) => c.label)
       },
       moves: store.moves.value,
-      movesBeforeShuffle: store.movesBeforeShuffle,
+      movesBeforeShuffle: store.movesBeforeShuffle ?? 0,
       movesCache: store.movesCache.value
     };
     return game;
